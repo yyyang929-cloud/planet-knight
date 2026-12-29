@@ -385,7 +385,7 @@ body:has(.arcade-cover) header button,body:has(.arcade-cover) footer{
 .voyage-status{margin-top:12px}
 .voyage-actions{display:flex;justify-content:flex-end;gap:10px;margin-top:10px}
 </style>
-<header><button class="brand" data-act="home"><span>◆</span>星球骑士</button><nav aria-label="游戏导航"><button data-act="map">星图</button></nav></header>
+<header><button class="brand" data-act="home"><span>◆</span>星球骑士</button></header>
 <main id="app"></main>
 <footer>网页内是游戏练习。现实中的视力校准和验光由现场验光师操作。</footer>
 <script type="application/octet-stream" id="voyage-media"></script>
@@ -588,7 +588,7 @@ function drawFlight(canvas){
  pixel(x+5,y-18,5,3,'#ffd881');
 }
 function button(act,label,klass=''){return '<button data-act="'+act+'" class="'+klass+'">'+label+'</button>'}
-function head(title){return '<div class="subhead"><h2 tabindex="-1">'+title+'</h2>'+button(view==='lab'||view==='map'?'home':'map',view==='map'?'返回首页':'返回星图')+'</div>'}
+function head(title){return '<div class="subhead"><h2 tabindex="-1">'+title+'</h2>'+button('home','返回首页')+'</div>'}
 function routes(){
  return '<div class="route" aria-label="选择关卡">'+stationOrder.map(i=>{
   const name=stations[i];
@@ -604,6 +604,16 @@ function visitStation(index){
  if(step===2){open('handoff');return}
  newDirection();
  open('test');
+}
+function startRun(){
+ round=0;litStations.clear();triedStations.clear();stationSteps.fill(0);answers=[];dir=0;pending=false;
+ eGame=createEGame();redGreen=createRedGreen();
+ visitStation(stationOrder[0]);
+}
+function advanceRoute(){
+ const next=stationOrder.find(index=>!litStations.has(index));
+ if(next===undefined){open('done');return}
+ visitStation(next);
 }
 function render(focus=false){
  document.documentElement.style.setProperty('--accent',palette.a);
@@ -625,9 +635,9 @@ function render(focus=false){
  app.innerHTML=head(stations[Math.floor(round/2)])+'<p class="mission-copy">飞船到了！看中间的小梳子，选梳齿朝的方向。</p><section class="board"><strong>'+('方向 '+(round%2+1)+' / 2')+'</strong><div class="target" role="img" aria-label="方向视标" style="--size:'+size+'px;--rotation:'+(dir*90)+'deg">'+cells+'</div><p id="status" aria-live="polite">看不清，就点「看不清」。</p></section><div class="actions controls">'+[3,2,1,0].map(i=>'<button aria-label="朝'+dirs[i]+'" data-act="answer-'+i+'" '+(pending?'disabled':'')+'>'+arrows[i]+'</button>').join('')+'<button class="skip" data-act="skip" '+(pending?'disabled':'')+'>看不清</button>'+'</div>';
  }else if(view==='handoff'){
  const station=stations[round/2-1];
- app.innerHTML=head(station)+'<div class="panel captain-panel"><span class="ship-tag">◆ 方向任务完成</span><h2>先停一下，请听站长说。</h2><p>「骑士，你收到信号啦！现在请看向我，按我说的做。我会陪你完成这一站。」</p><div class="actions">'+button('station-ready','站长确认 · 点亮本站','primary')+'</div><p class="quiet">给站长：请由现场验光师按需进行专业视力校准与验光，完成后再按确认。</p></div>'+routes();
+ app.innerHTML=head(station)+'<div class="panel captain-panel"><span class="ship-tag">◆ 方向任务完成</span><h2>先停一下，请听站长说。</h2><p>「骑士，你收到信号啦！现在请看向我，按我说的做。我会陪你完成这一站。」</p><div class="actions">'+button('station-ready','站长确认 · 点亮本站','primary')+'</div><p class="quiet">给站长：请由现场验光师按需进行专业视力校准与验光，完成后再按确认。</p></div>'
  }else{
- app.innerHTML=head('星系亮起来了！')+'<div class="panel captain-panel"><span class="ship-tag">◆ '+litStations.size+' / '+stations.length+' 站已点亮</span><h2>骑士，你找回了星光！</h2><p>迷雾散开了，星球居民又能看见发光的灯塔。飞船到站啦，谢谢你，骑士！</p><div class="actions">'+button('lab','去观察舱','primary')+button('e-planet','查看 E 字星球记录')+button('station-2','查看红绿星记录')+button('start','重新出发')+'</div></div>'+routes();
+ app.innerHTML=head('星系亮起来了！')+'<div class="panel captain-panel"><span class="ship-tag">◆ '+litStations.size+' / '+stations.length+' 站已点亮</span><h2>骑士，你找回了星光！</h2><p>迷雾散开了，星球居民又能看见发光的灯塔。飞船到站啦，谢谢你，骑士！</p><div class="actions">'+button('lab','进入视觉观察舱','primary')+button('start','重新出发')+'</div></div>';
  }
 
  paint();
@@ -649,12 +659,12 @@ function playVoyage(intro=false){
  const video=app.querySelector('.voyage-video');
  const status=app.querySelector('.voyage-status');
  video.addEventListener('ended',()=>{
-  if(view==='voyage'&&video.isConnected)open(intro?'home':'map');
+  if(view==='voyage'&&video.isConnected)open('home');
  },{once:true});
  video.addEventListener('error',()=>{
   status.hidden=false;
   status.textContent='视频无法播放，正在进入下一步。';
-  setTimeout(()=>{if(view==='voyage')open(intro?'home':'map')},1200);
+  setTimeout(()=>{if(view==='voyage')open('home')},1200);
  },{once:true});
  video.src='assets/voyage.mp4';
  const pauseBtn=app.querySelector('#voyage-pause');
@@ -762,7 +772,7 @@ function renderRedGreen(){
    '<details><summary>给验光师的本轮记录</summary><p>'+summary+' 三次回答中，同一选择最多 '+agreement+' 次。</p>'+
    '<table><thead><tr><th scope="col">轮次</th><th scope="col">选择</th><th scope="col">反应时间</th></tr></thead><tbody>'+rows+'</tbody></table>'+
    '<p>'+observation+'</p><p class="quiet">此处为网页预演。绘制视标用于游戏展示。屏幕、视标角大小、观察距离和受测眼均未做临床校准。记录只描述本轮游戏表现，不用于足矫判断或开具处方。</p></details>'+
-   '<div class="actions">'+button(litStations.size===stations.length?'finish':'map',litStations.size===stations.length?'查看航行终点':'返回星图','primary')+button('rg-retry','再观察一轮')+'</div></section>';
+   '<div class="actions">'+button('next-station','继续航行','primary')+button('rg-retry','再观察一轮')+'</div></section>';
   return;
  }
  const submitted=game.phase==='submitted';
@@ -882,7 +892,7 @@ function renderEPlanet(){
   const skipped=game.responses.filter(r=>r.chosen===-1).length;
   const note=passed?'方向辨认练习达到本关目标。可现场确认孩子理解开口方向，再由验光师判断是否使用标准 E 字表。':'方向辨认练习未达到本关目标。请先确认孩子理解玩法及方向按钮。如孩子仍难以稳定辨认方向，可由验光师考虑适龄图形视力表。';
   app.innerHTML=title+'<section class="panel e-station e-result"><h2>'+(passed?'E 字星球点亮啦！':'十道信号都收到了！')+'</h2><p>方向找对 '+correct+' / '+eTotal+' 道。'+(passed?'':'再玩一轮，答对 6 道就能点亮星球。')+'</p>'+
-   '<div class="actions">'+(passed?button('e-finish',litStations.size===stations.length?'查看航行终点':'返回星图','primary')+button('e-retry','再玩一次'):button('e-retry','再测一次','primary')+button('map','回到星图'))+'</div>'+
+   '<div class="actions">'+(passed?button('next-station','继续航行','primary')+button('e-retry','再玩一次'):button('e-retry','再测一次','primary')+button('home','返回首页'))+'</div>'+
    '<details><summary>给验光师的本轮记录</summary><p>答对 '+correct+' 题，答错 '+(eTotal-correct-skipped)+' 题，跳过 '+skipped+' 题。</p><p>'+note+'</p><p class="quiet">本游戏只记录方向辨认练习表现，不能据此判断视力高低。</p></details></section>';
   return;
  }
@@ -966,7 +976,7 @@ function renderLab(){
  const art=mode==='color'?renderOrchard():'<div class="viewport" data-mode="'+mode+'" role="img" aria-label="'+info.place+'像素场景">'+canvas('lab-scene')+(mode==='astigmatism'?canvas('ghost'):'')+'</div>';
  const controls=mode==='color'?renderGuesses():'<div class="lab-range"><label for="effect-level">'+info.label+'</label><output id="lab-output" for="effect-level"></output></div><input id="effect-level" type="range" min="0" max="100" step="1" value="'+levels[mode]+'"><div class="lab-ticks"><span>清晰参照</span><span>变化更明显</span></div><div class="actions">'+button('compare','看清晰画面')+button('lab-reset','滑块归零')+'</div>';
  app.innerHTML='<section class="observation-cabin" data-destination="'+mode+'" aria-labelledby="cabin-title">'+
-  '<div class="cabin-heading"><h2 id="cabin-title" tabindex="-1">视觉观察舱</h2>'+button('map','返回星图')+'</div>'+
+  '<div class="cabin-heading"><h2 id="cabin-title" tabindex="-1">视觉观察舱</h2>'+button('home','返回首页')+'</div>'+
   '<p class="cabin-instruction">选一个目的地，看看同一个世界有哪些不同的样子。</p>'+
   '<div class="lab-tabs" role="group" aria-label="选择观察场景">'+tabs+'</div>'+
   '<div class="lab-stage"><div class="cabin-window"><p class="cabin-window-title">观察窗</p>'+art+'</div>'+
@@ -1052,22 +1062,21 @@ document.addEventListener('input',e=>{
 });
 document.addEventListener('click',e=>{
  const action=e.target.closest('[data-act]')?.dataset.act;if(!action)return;
- if(action==='voyage'){open('map');return}
-  if(action==='voyage-skip'&&view==='voyage'){open(introMode?'home':'map');return}
- if(action==='home'||action==='map'||action==='lab'){open(action);return}
+ if(action==='voyage'){startRun();return}
+ if(action==='next-station'){advanceRoute();return}
+  if(action==='voyage-skip'&&view==='voyage'){open('home');return}
+ if(action==='map'){open('home');return}
+ if(action==='home'||action==='lab'){open(action);return}
  const stationMatch=/^station-([0-3])$/.exec(action);
  if(stationMatch){visitStation(Number(stationMatch[1]));return}
  if(action==='finish'&&litStations.size===stations.length){open('done');return}
  if(action==='e-planet'&&view==='done'){open('e-planet');return}
- if(action==='start'&&view==='done'){
-  round=0;litStations.clear();triedStations.clear();stationSteps.fill(0);answers=[];dir=0;
-  eGame=createEGame();redGreen=createRedGreen();open('map');return;
- }
+ if(action==='start'&&view==='done'){startRun();return}
  if(action==='station-ready'&&view==='handoff'){
   const index=round/2-1;
   litStations.add(index);
   stationSteps[index]=0;
-  open(litStations.size===stations.length?'done':'map');
+  advanceRoute();
   return;
  }
  if(view==='rg-planet'&&action.startsWith('rg-')){
@@ -1076,7 +1085,7 @@ document.addEventListener('click',e=>{
  }
  if(view==='e-planet'){
   if(action==='e-retry'&&eGame.phase==='result'){eGame=createEGame();render(true);return}
-  if(action==='e-finish'&&eGame.phase==='result'){open(litStations.size===stations.length?'done':'map');return}
+  if(action==='e-finish'&&eGame.phase==='result'){advanceRoute();return}
   if(action.startsWith('e-answer-')){answerE(Number(action.slice('e-answer-'.length)));return}
  }
  if(action==='skip'){answer(-1);return}
