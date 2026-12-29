@@ -436,8 +436,6 @@ body:has(.arcade-cover) header button,body:has(.arcade-cover) footer{
  letter-spacing:0;font-variant-numeric:tabular-nums;color:#dce9ff;
 }
 .beacon-same button:not(.brand){flex-direction:row;gap:10px;min-height:46px;font-size:15px}
-.beacon-same button:not(.brand){color:#cfe4ff}
-.beacon-same button:not(.brand) span[aria-hidden]{font-size:19px;line-height:1}
 .beacon-telegram{
  margin:12px 0;padding:12px 14px;
  background:#0d1a34;border:3px solid #7fd9ed;
@@ -741,7 +739,7 @@ function renderBeacon(){
   '<p class="mission-copy">盯着圆盘慢慢看，哪一根看起来最黑，就点它的数字。每根都一样，也正常。</p>'+
   '<div class="beacon-stage"><canvas class="beacon-dial" width="264" height="264" role="img" aria-label="散光表：白色圆盘上 6 条虚线，每条线两端写着同一个数字 1 到 6"></canvas>'+
   '<div class="beacon-lines" role="group" aria-label="选择最黑的那一根线">'+bars+'</div></div>'+
-  '<div class="actions beacon-same">'+button('beacon-same','<span aria-hidden="true">&#65309;</span><span>都一样</span>')+'</div>'+
+  '<div class="actions beacon-same">'+button('beacon-same','都一样')+'</div>'+
   '<p id="beacon-feedback" class="lens-feedback" role="status">'+(game.feedback||'慢慢看，选出最黑的那一根。')+'</p>'+
   '</section>';
  if(game.phase==='play')game.startedAt=performance.now();
