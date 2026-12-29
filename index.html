@@ -421,7 +421,7 @@ const fieldStations=3;
 const crystalStation=2;
 const stations=['月砂站','环星站','红绿星','E字星球','双镜站'];
 const lensStation=4;
-const stationOrder=[fieldStations,0,crystalStation,lensStation,1];
+const stationOrder=[fieldStations,0,crystalStation,lensStation];
 const dirs=['右','下','左','上'];
 const arrows=['→','↓','←','↑'];
 let view='home', mode='astigmatism', round=0, dir=0, pending=false, introMode=false;
@@ -606,7 +606,7 @@ function drawFlight(canvas){
   pixel(x-4,y-7,8,14,lit?p.a:p.shade);
   pixel(x-2,y-3,5,3,lit?'#fff4be':p.star);
  }
- const [x,y]=route[litStations.size===stations.length?route.length-1:Math.max(0,stationOrder.findIndex(index=>!litStations.has(index)))];
+ const [x,y]=route[litStations.size===stationOrder.length?route.length-1:Math.max(0,stationOrder.findIndex(index=>!litStations.has(index)))];
  pixel(x+10,y-20,17,7,'#e9f7ff');
  pixel(x+13,y-23,10,4,p.star);
  pixel(x+22,y-18,7,3,'#e9f7ff');
@@ -650,7 +650,7 @@ function render(focus=false){
  }else if(view==='voyage'){
  app.innerHTML='<section aria-label="航行开场视频"><video class="voyage-video" playsinline aria-label="航行开场视频"></video><div class="voyage-actions"><button id="voyage-pause" data-act="voyage-pause" type="button" aria-label="暂停或继续播放开场动画">暂停</button>'+button('voyage-skip','跳过片头')+'</div><p class="voyage-status" role="status" hidden></p></section>';
  }else if(view==='map'){
- app.innerHTML=head('飞船星图')+'<div class="flight-map">'+canvas('scene flight-scene')+'<div><p>已点亮 '+litStations.size+' / '+stations.length+' 站</p>'+routes()+'</div></div><p class="mission-copy">从 E 字星球出发，或点击任意一站查看。</p><div class="actions">'+button('lab','进入视觉观察舱')+(litStations.size===stations.length?button('finish','查看航行终点','primary'):'')+'</div>';
+ app.innerHTML=head('飞船星图')+'<div class="flight-map">'+canvas('scene flight-scene')+'<div><p>已点亮 '+litStations.size+' / '+stationOrder.length+' 站</p>'+routes()+'</div></div><p class="mission-copy">从 E 字星球出发，或点击任意一站查看。</p><div class="actions">'+button('lab','进入视觉观察舱')+(litStations.size===stationOrder.length?button('finish','查看航行终点','primary'):'')+'</div>';
  }else if(view==='lab'){
  renderLab();
  }else if(view==='e-planet'){
@@ -667,7 +667,7 @@ function render(focus=false){
  const station=stations[round/2-1];
  app.innerHTML=head(station)+'<div class="panel captain-panel"><span class="ship-tag">◆ 方向任务完成</span><h2>先停一下，请听站长说。</h2><p>「骑士，你收到信号啦！现在请看向我，按我说的做。我会陪你完成这一站。」</p><div class="actions">'+button('station-ready','站长确认 · 点亮本站','primary')+'</div><p class="quiet">给站长：请由现场验光师按需进行专业视力校准与验光，完成后再按确认。</p></div>'
  }else{
- app.innerHTML=head('星系亮起来了！')+'<div class="panel captain-panel"><span class="ship-tag">◆ '+litStations.size+' / '+stations.length+' 站已点亮</span><h2>骑士，你找回了星光！</h2><p>迷雾散开了，星球居民又能看见发光的灯塔。飞船到站啦，谢谢你，骑士！</p><div class="actions">'+button('lab','进入视觉观察舱','primary')+button('start','重新出发')+'</div></div>';
+ app.innerHTML=head('星系亮起来了！')+'<div class="panel captain-panel"><span class="ship-tag">◆ '+litStations.size+' / '+stationOrder.length+' 站已点亮</span><h2>骑士，你找回了星光！</h2><p>迷雾散开了，星球居民又能看见发光的灯塔。飞船到站啦，谢谢你，骑士！</p><div class="actions">'+button('lab','进入视觉观察舱','primary')+button('start','重新出发')+'</div></div>';
  }
 
  paint();
@@ -1208,7 +1208,7 @@ document.addEventListener('click',e=>{
  if(action==='home'||action==='lab'){open(action);return}
  const stationMatch=/^station-([0-3])$/.exec(action);
  if(stationMatch){visitStation(Number(stationMatch[1]));return}
- if(action==='finish'&&litStations.size===stations.length){open('done');return}
+ if(action==='finish'&&litStations.size===stationOrder.length){open('done');return}
  if(action==='e-planet'&&view==='done'){open('e-planet');return}
  if(action==='start'&&view==='done'){startRun();return}
  if(action==='station-ready'&&view==='handoff'){
