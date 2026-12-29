@@ -429,13 +429,15 @@ body:has(.arcade-cover) header button,body:has(.arcade-cover) footer{
  background:#0a1530;border:3px solid #426ea8;clip-path:var(--pixel-step);
 }
 .beacon-dial{display:block;width:min(100%,264px);height:auto;image-rendering:pixelated;background:#050b18;border:2px solid #35507a}
-.beacon-dirs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;width:100%;margin-top:6px}
+.beacon-dirs{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;width:100%;margin-top:8px}
 .beacon-dirs button:not(.brand){
- display:flex;align-items:center;justify-content:center;gap:9px;
- min-height:50px;padding:8px 6px;
+ display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;
+ min-height:54px;padding:7px 2px;font-size:15px;font-weight:700;line-height:1;
 }
+.beacon-same button:not(.brand){flex-direction:row;gap:10px;min-height:46px;font-size:15px}
+.beacon-same .beacon-tick{width:26px;height:4px}
 .beacon-tick{
- display:inline-block;width:32px;height:5px;background:#0a0f1e;
+ display:inline-block;width:26px;height:4px;background:#0a0f1e;border-radius:0;
  transform:rotate(var(--rot));transform-origin:center;
 }
 .beacon-telegram{
@@ -446,7 +448,7 @@ body:has(.arcade-cover) header button,body:has(.arcade-cover) footer{
 }
 .beacon-telegram p{margin:4px 0;color:#dce9ff}
 .beacon-telegram b{color:#7fd9ed}
-@media(max-width:720px){.beacon-dirs{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:720px){.beacon-dirs{grid-template-columns:repeat(4,minmax(0,1fr))}}
 
 </style>
 <header><button class="brand" data-act="home"><span>◆</span>星球骑士</button></header>
@@ -677,7 +679,7 @@ function visitStation(index){
 }
 function startRun(){
  round=0;litStations.clear();triedStations.clear();stationSteps.fill(0);answers=[];dir=0;pending=false;
- eGame=createEGame();redGreen=createRedGreen();lensGame=createLens();createBeacon();
+ eGame=createEGame();redGreen=createRedGreen();lensGame=createLens();beaconGame=createBeacon();
  visitStation(stationOrder[0]);
 }
 function advanceRoute(){
@@ -686,14 +688,38 @@ function advanceRoute(){
  visitStation(next);
 }
 
-/* ================= 月面信标 · 散光盘（第 2 站） ================= */
+/* ================= 月面信标 · 散光表（第 2 站） ================= */
+const beaconTurns=3;
+const beaconGlyph={
+ '0':['111','101','101','101','111'],'1':['010','010','010','010','111'],
+ '2':['111','001','111','100','111'],'3':['111','001','111','001','111'],
+ '4':['101','101','111','001','001'],'5':['111','100','111','001','111'],
+ '6':['111','100','111','101','111'],'7':['111','001','001','001','001'],
+ '8':['111','101','111','101','111'],'9':['111','101','111','001','111']
+};
+let beaconGame=createBeacon();
 function createBeacon(){
- beaconAxis=Math.floor(Math.random()*6);
- beaconChoice=null;
+ return {phase:'play',round:0,axes:Array.from({length:beaconTurns},()=>Math.floor(Math.random()*6)),responses:[],startedAt:null,feedback:''};
+}
+function beaconMeter(count){
+ const stones=Array.from({length:beaconTurns},(_,i)=>'<span class="rg-stone" data-filled="'+(i<count)+'" aria-hidden="true"></span>').join('');
+ return '<div class="rg-meter" role="meter" aria-label="航标记录" aria-valuemin="0" aria-valuemax="'+beaconTurns+'" aria-valuenow="'+count+'"><span aria-hidden="true">记录</span>'+stones+'</div>';
+}
+function drawBeaconNumber(g,text,cx,cy,scale,color){
+ const width=(text.length*4-1)*scale;
+ let x=Math.round(cx-width/2), y=Math.round(cy-5*scale/2);
+ g.fillStyle=color;
+ for(const ch of text){
+  const rows=beaconGlyph[ch];
+  if(!rows)continue;
+  for(let r=0;r<5;r++)for(let c=0;c<3;c++)if(rows[r][c]==='1')g.fillRect(x+c*scale,y+r*scale,scale,scale);
+  x+=4*scale;
+ }
 }
 function drawBeacon(canvas){
  const g=canvas.getContext('2d');
- const W=canvas.width,H=canvas.height,cx=W/2,cy=H/2,R=W/2-15;
+ const W=canvas.width,H=canvas.height,cx=W/2,cy=H/2,R=W/2-30;
+ const axis=beaconGame.axes[Math.min(beaconGame.round,beaconTurns-1)];
  g.fillStyle='#050b18';g.fillRect(0,0,W,H);
  for(let y=0;y<H;y+=3){
   for(let x=0;x<W;x+=3){
@@ -701,45 +727,73 @@ function drawBeacon(canvas){
    if(d<=1){g.fillStyle=d>0.9?'#c3d6f0':'#eef5ff';g.fillRect(x,y,3,3)}
   }
  }
- for(let i=0;i<6;i++){
-  const a=i*Math.PI/6,dark=i===beaconAxis;
+ for(let i=0;i<12;i++){
+  const a=-Math.PI/2+i*Math.PI/6,dark=(i%6)===axis;
   g.strokeStyle=dark?'#05080f':'#8fa6c9';
-  g.lineWidth=dark?8:3;
+  g.lineWidth=dark?9:3;
   g.beginPath();
-  g.moveTo(cx-Math.cos(a)*(R-6),cy-Math.sin(a)*(R-6));
-  g.lineTo(cx+Math.cos(a)*(R-6),cy+Math.sin(a)*(R-6));
+  g.moveTo(cx-Math.cos(a)*(R-2),cy-Math.sin(a)*(R-2));
+  g.lineTo(cx+Math.cos(a)*(R-2),cy+Math.sin(a)*(R-2));
   g.stroke();
  }
  g.fillStyle='#05080f';
- g.fillRect(cx-4,cy-4,8,8);
+ g.fillRect(cx-3,cy-3,6,6);
+ for(let h=1;h<=12;h++){
+  const a=-Math.PI/2+h*Math.PI/6;
+  drawBeaconNumber(g,String(h),cx+Math.cos(a)*(R+17),cy+Math.sin(a)*(R+17),2,'#cfe4ff');
+ }
 }
-function beaconRecord(){
- return beaconChoice===-1?'这些线看起来一样':('方向 '+(beaconChoice+1)+' 的线更黑');
+function beaconPickText(hour){
+ if(hour===-1)return '一样黑';
+ const other=hour>6?hour-6:hour+6;
+ return '第 '+hour+' 点（'+hour+'–'+other+' 一根）';
 }
 function renderBeacon(){
- const dirs=Array.from({length:6},(_,i)=>'<button data-act="beacon-dir-'+i+'" aria-label="方向 '+(i+1)+' 更黑"><span class="beacon-tick" style="--rot:'+(i*30)+'deg" aria-hidden="true"></span><span>方向 '+(i+1)+'</span></button>').join('');
- app.innerHTML=head(stations[0])+
-  '<p class="mission-copy">一颗小月球上的信标站发来一张黑白航标图，散光盘就是收到的图。站长说：「看看哪几根线更黑，帮我把看到的样子回传给我。」</p>'+
-  '<section class="beacon-stage"><canvas class="beacon-dial" width="264" height="264" role="img" aria-label="黑白航标图，散光盘"></canvas>'+
-  '<div class="beacon-dirs" role="group" aria-label="选择哪几根线更黑">'+dirs+'</div>'+
-  '<div class="actions">'+button('beacon-same','这些线看起来一样')+'</div></section>'+
-  '<p class="quiet">只是把看到的样子告诉站长，没有对错，慢慢看。</p>';
+ const game=beaconGame;
+ const title=head(stations[0]);
+ if(game.phase==='result'){
+  const same=game.responses.filter(row=>row.hour===-1).length;
+  const rows=game.responses.map((row,i)=>'<tr><td>'+(i+1)+'</td><td>'+beaconPickText(row.hour)+'</td><td>'+(row.ms===null?'未计时（页面中断）':(row.ms/1000).toFixed(2)+' 秒')+'</td></tr>').join('');
+  const note=same===beaconTurns?'三张航标图都读成「一样黑」，通常是这个距离上看不出方向差异——请现场确认孩子理解「哪几根线更黑」的说法，再由验光师做散光检查。':'孩子能指出更黑的那几根线，说明可以按「钟面数字」说出方向，可交给验光师继续散光检查。';
+  app.innerHTML=title+'<section class="panel beacon-station beacon-result"><h2>航标图都读完了！</h2><p>三张航标图的样子都装进像素电报，发回了月球信标站。</p>'+beaconMeter(game.responses.length)+
+   '<div class="beacon-telegram"><p>发往：<b>月球信标站</b></p><p>回传：<b>'+game.responses.map(row=>beaconPickText(row.hour)).join('；')+'</b></p><p>站长回信：<b>红绿星 · 双色穹顶，航道已点亮</b></p></div>'+
+   '<div class="actions">'+button('next-station','点亮下一段航道','primary')+button('beacon-retry','再读三张')+'</div>'+
+   '<details><summary>给验光师的本轮记录</summary><p>三张图里，读到「一样黑」'+same+' 张。</p>'+
+   '<table><thead><tr><th scope="col">轮次</th><th scope="col">选择</th><th scope="col">反应时间</th></tr></thead><tbody>'+rows+'</tbody></table>'+
+   '<p>'+note+'</p><p class="quiet">此处为网页练习。航标图由像素绘制，不对应真实散光度数与轴向；屏幕、亮度、观察距离均未校准，记录只描述本轮游戏表现，散光检查与处方由现场验光师判断。</p></details></section>';
+  return;
+ }
+ const hours=Array.from({length:12},(_,k)=>k+1);
+ const buttons=hours.map(h=>'<button data-act="beacon-hour-'+h+'" aria-label="第 '+h+' 点方向的线更黑"><span class="beacon-tick" style="--rot:'+(h*30-90)+'deg" aria-hidden="true"></span><span>'+h+'</span></button>').join('');
+ app.innerHTML=title+'<section class="panel beacon-station">'+
+  '<p>信标站从一颗小月球发来一张黑白航标图，散光盘就是收到的图。站长说：「看看哪几根线更黑，帮我把看到的样子回传给我。」</p>'+
+  '<p class="mission-copy">点一下更黑的那根线指着钟面上的哪个数字。看不出哪根更黑，就点「一样黑」。</p>'+
+  '<div class="beacon-stage"><canvas class="beacon-dial" width="264" height="264" role="img" aria-label="黑白航标图：像钟面一样有 12 根线，其中一根更黑"></canvas>'+
+  beaconMeter(game.responses.length)+'</div>'+
+  '<div class="beacon-dirs" role="group" aria-label="选择更黑的那根线指向的数字">'+buttons+'</div>'+
+  '<div class="actions beacon-same">'+button('beacon-same','<span class="beacon-tick" aria-hidden="true"></span><span>一样黑</span>')+'</div>'+
+  '<p id="beacon-feedback" class="lens-feedback" role="status">'+(game.feedback||('第 '+(game.round+1)+' / '+beaconTurns+' 张航标图。'))+'</p>'+
+  '</section>';
+ if(game.phase==='play')game.startedAt=performance.now();
 }
-function pickBeacon(choice){
- beaconChoice=choice;
+function answerBeacon(hour){
+ const game=beaconGame;
+ if(view!=='beacon'||game.phase!=='play')return;
+ const ms=game.startedAt===null||document.hidden?null:Math.round(performance.now()-game.startedAt);
  triedStations.add(0);
- open('beacon-telegram');
-}
-function renderBeaconTelegram(){
- app.innerHTML=head(stations[0])+'<section class="panel"><span class="ship-tag">◆ 像素电报</span><h2>记录好了，发回信标站。</h2>'+
-  '<div class="beacon-telegram"><p>发往：<b>月球信标站</b></p><p>回传：<b>'+beaconRecord()+'</b></p><p>发报：星球骑士</p></div>'+
-  '<div class="actions">'+button('beacon-send','发送电报','primary')+'</div></section>';
-}
-function renderBeaconReply(){
- app.innerHTML=head(stations[0])+'<section class="panel captain-panel"><span class="ship-tag">◆ 电报已送达</span><h2>月球站长回信了。</h2>'+
-  '<p>「电报收到了，骑士！我把你看到的样子记在册子上。现在把红绿星的坐标给你——下一段航道点亮了。」</p>'+
-  '<div class="beacon-telegram"><p>回传坐标：<b>红绿星 · 双色穹顶</b></p><p>航道状态：<b>已点亮</b></p></div>'+
-  '<div class="actions">'+button('beacon-next','点亮下一段航道','primary')+'</div></section>';
+ game.responses.push({hour,ms});
+ game.feedback=hour===-1?'记录好了：一样黑，也照样发回去。':'记录好了：第 '+hour+' 点。';
+ game.phase='locked';
+ playEFeedback('happy');
+ const version=screenVersion;
+ render(true);
+ setTimeout(function(){
+  if(screenVersion!==version||beaconGame!==game)return;
+  game.feedback='';
+  if(game.responses.length>=beaconTurns){game.phase='result';litStations.add(0)}
+  else{game.phase='play';game.round++}
+  render(true);
+ },800);
 }
 function render(focus=false){
  document.documentElement.style.setProperty('--accent',palette.a);
@@ -759,10 +813,6 @@ function render(focus=false){
  renderLens();
  }else if(view==='beacon'){
   renderBeacon();
- }else if(view==='beacon-telegram'){
-  renderBeaconTelegram();
- }else if(view==='beacon-reply'){
-  renderBeaconReply();
  }else if(view==='test'){
  const size=100-20*Math.floor(round/2);
  const cells=Array.from({length:25},(_,i)=>'<span class="'+(i%5===0||[0,2,4].includes(Math.floor(i/5))?'ink':'')+'"></span>').join('');
@@ -1367,10 +1417,11 @@ document.addEventListener('click',e=>{
   if(action==='e-finish'&&eGame.phase==='result'){advanceRoute();return}
   if(action.startsWith('e-answer-')){answerE(Number(action.slice('e-answer-'.length)));return}
  }
- if(view==='beacon'&&action.indexOf('beacon-dir-')===0){pickBeacon(Number(action.slice('beacon-dir-'.length)));return}
- if(view==='beacon'&&action==='beacon-same'){pickBeacon(-1);return}
- if(view==='beacon-telegram'&&action==='beacon-send'){playEFeedback('happy');open('beacon-reply');return}
- if(view==='beacon-reply'&&action==='beacon-next'){litStations.add(0);triedStations.add(0);advanceRoute();return}
+ if(view==='beacon'){
+  if(action==='beacon-retry'&&beaconGame.phase==='result'){beaconGame=createBeacon();render(true);return}
+  if(action.indexOf('beacon-hour-')===0){answerBeacon(Number(action.slice('beacon-hour-'.length)));return}
+  if(action==='beacon-same'){answerBeacon(-1);return}
+ }
  if(action==='skip'){answer(-1);return}
  if(view==='lens-planet'&&action.indexOf('lens-')===0){
   if(action==='lens-retry'&&lensGame.phase==='result'){lensGame=createLens();render(true);return}
