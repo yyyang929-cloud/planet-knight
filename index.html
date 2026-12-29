@@ -657,8 +657,33 @@ function playVoyage(intro=false){
   setTimeout(()=>{if(view==='voyage')open(intro?'home':'map')},1200);
  },{once:true});
  video.src='assets/voyage.mp4';
- video.muted=true;video.volume=0;
- video.play().catch(()=>{});
+ video.muted=false;video.volume=1;
+ const unmute=()=>{
+  video.muted=false;video.volume=1;
+  if(view==='voyage'&&video.isConnected&&video.paused)video.play().catch(()=>{});
+  app.querySelector('#voyage-sound')?.remove();
+ };
+ const armGesture=()=>{
+  const onGesture=()=>{
+   document.removeEventListener('pointerdown',onGesture,true);
+   document.removeEventListener('keydown',onGesture,true);
+   unmute();
+  };
+  document.addEventListener('pointerdown',onGesture,true);
+  document.addEventListener('keydown',onGesture,true);
+ };
+ video.play().catch(()=>{
+  video.muted=true;video.volume=0;
+  video.play().catch(()=>{});
+  armGesture();
+  const actions=app.querySelector('.voyage-actions');
+  if(actions&&!app.querySelector('#voyage-sound')){
+   const sound=document.createElement('button');
+   sound.id='voyage-sound';sound.type='button';sound.textContent='开启声音';
+   sound.addEventListener('click',unmute);
+   actions.prepend(sound);
+  }
+ });
 }
 function newDirection(){dir=(dir+1+Math.floor(Math.random()*3))%4}
 function answer(i){
