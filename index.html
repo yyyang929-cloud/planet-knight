@@ -384,6 +384,31 @@ body:has(.arcade-cover) header button,body:has(.arcade-cover) footer{
 .voyage-video{display:block;width:100%;max-height:calc(100vh - 195px);margin:auto;background:#050913;cursor:pointer}
 .voyage-status{margin-top:12px}
 .voyage-actions{display:flex;justify-content:flex-end;gap:10px;margin-top:10px}
+/* ==== 双镜站 ==== */
+.lens-stage{
+ position:relative;display:grid;place-items:center;gap:10px;
+ padding:clamp(10px,2vw,16px);margin:12px 0 10px;
+ background:#0a1530;border:3px solid #426ea8;clip-path:var(--pixel-step);
+}
+.lens-pair{
+ display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:3px;
+ width:min(100%,640px);padding:3px;background:#111a35;border:2px solid #8fa6c9;
+}
+.lens-window{position:relative;background:#081227;border:2px solid #35507a;overflow:hidden}
+.lens-window canvas{display:block;width:100%;height:auto;image-rendering:pixelated}
+.lens-label{
+ position:absolute;left:5px;top:5px;z-index:2;
+ padding:2px 7px;font-size:12px;font-weight:700;line-height:1.4;
+ color:#cfe4ff;background:#11213f;border:2px solid #8fa6c9;
+}
+.lens-choices{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:10px}
+.lens-choices button:not(.brand){min-height:48px;padding:8px 6px}
+.lens-feedback{min-height:2em;margin:8px 0 0;color:#ffe19a}
+.lens-result .rg-meter{margin:4px 0 14px}
+.lens-result .actions{margin:0 0 12px;gap:10px}
+.lens-result details{margin:12px 0 18px}
+.lens-result table{margin:8px 0 10px}
+.lens-stage .rg-meter{margin-top:2px}
 </style>
 <header><button class="brand" data-act="home"><span>◆</span>星球骑士</button></header>
 <main id="app"></main>
@@ -394,8 +419,9 @@ const app=document.querySelector('#app');
 const palette={a:'#83f4db',sky:'#111a3a',star:'#adc7ec',body:'#4a9fae',shade:'#25516f',light:'#8adcca',land:['#292957','#191d3e','#121930'],cape:'#ed6475'};
 const fieldStations=3;
 const crystalStation=2;
-const stations=['月砂站','环星站','红绿星','E字星球'];
-const stationOrder=[fieldStations,0,crystalStation,1];
+const stations=['月砂站','环星站','红绿星','E字星球','双镜站'];
+const lensStation=4;
+const stationOrder=[fieldStations,0,crystalStation,lensStation,1];
 const dirs=['右','下','左','上'];
 const arrows=['→','↓','←','↑'];
 let view='home', mode='astigmatism', round=0, dir=0, pending=false, introMode=false;
@@ -429,6 +455,7 @@ function draw(canvas, layer='all'){
 function canvas(cls=''){return '<canvas class="'+cls+'" width="320" height="150" aria-hidden="true"></canvas>'}
 function paint(){
  app.querySelectorAll('canvas').forEach(c=>{
+  if(c.classList.contains('lens-canvas'))return;
   if(c.classList.contains('cover-art')||c.classList.contains('rg-sky')){animateCover(c);return}
   if(c.classList.contains('e-sky')){drawCover(c,0);return}
   if(c.classList.contains('e-barrel')){drawEBarrel(c);return}
@@ -599,6 +626,7 @@ function routes(){
 function visitStation(index){
  if(index===fieldStations){open('e-planet');return}
  if(index===crystalStation){open('rg-planet');return}
+ if(index===lensStation){open('lens-planet');return}
  const step=stationSteps[index];
  round=index*2+step;
  if(step===2){open('handoff');return}
@@ -607,7 +635,7 @@ function visitStation(index){
 }
 function startRun(){
  round=0;litStations.clear();triedStations.clear();stationSteps.fill(0);answers=[];dir=0;pending=false;
- eGame=createEGame();redGreen=createRedGreen();
+ eGame=createEGame();redGreen=createRedGreen();lensGame=createLens();
  visitStation(stationOrder[0]);
 }
 function advanceRoute(){
@@ -629,6 +657,8 @@ function render(focus=false){
  renderEPlanet();
  }else if(view==='rg-planet'){
  renderRedGreen();
+ }else if(view==='lens-planet'){
+ renderLens();
  }else if(view==='test'){
  const size=100-20*Math.floor(round/2);
  const cells=Array.from({length:25},(_,i)=>'<span class="'+(i%5===0||[0,2,4].includes(Math.floor(i/5))?'ink':'')+'"></span>').join('');
@@ -970,6 +1000,115 @@ function resetOrchard(){
 }
 resetOrchard();
 function focusLab(action){document.querySelector('[data-act="'+action+'"]')?.focus()}
+/* ================= 双镜站 · 换镜片（A/B 镜片比较） ================= */
+const lensTurns=8;
+let lensGame=createLens();
+function createLens(){return {phase:'play',round:0,responses:[],startedAt:null,feedback:''}}
+const lensRounds=(function(){
+ const seq=[];
+ for(let i=0;i<4;i++){const right=i%2===1;seq.push({kind:'球镜',a:right?'soft':'sharp',b:right?'sharp':'soft',answer:right?'b':'a'})}
+ for(let i=0;i<4;i++){const right=i%2===1;seq.push({kind:'散光',a:right?'ghost':'sharp',b:right?'sharp':'ghost',answer:right?'b':'a'})}
+ for(let i=seq.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));const t=seq[i];seq[i]=seq[j];seq[j]=t}
+ return seq;
+})();
+function lensMeter(count){
+ const stones=Array.from({length:lensTurns},(_,i)=>'<span class="rg-stone" data-filled="'+(i<count)+'" aria-hidden="true"></span>').join('');
+ return '<div class="rg-meter" role="meter" aria-label="镜片校准能量" aria-valuemin="0" aria-valuemax="'+lensTurns+'" aria-valuenow="'+count+'"><span aria-hidden="true">校准</span>'+stones+'</div>';
+}
+function lensArt(g){
+ const px=(x,y,w,h,c)=>{g.fillStyle=c;g.fillRect(x,y,w,h)};
+ px(0,0,120,84,'#081227');
+ const stars=[[6,8],[17,4],[29,12],[41,6],[55,10],[67,5],[81,13],[95,8],[107,17],[11,26],[25,38],[109,30],[64,28],[90,42],[15,55],[44,60],[101,55],[72,68],[31,70],[54,77],[116,66],[3,44]];
+ for(let i=0;i<stars.length;i++){const p=stars[i];px(p[0],p[1],1,1,i%3===0?'#e6f4ff':'#7f97bd')}
+ const pcx=105,pcy=14,pr=6;
+ for(let y=-pr;y<=pr;y++){const hw=Math.round(Math.sqrt(pr*pr-y*y));px(pcx-hw,pcy+y,hw*2+1,1,y<0?'#8adcca':'#3f7d8f')}
+ px(0,70,120,14,'#0d1a2e');
+ px(0,70,120,2,'#22375c');
+ px(31,14,58,44,'#8fa6c9');
+ px(34,17,52,38,'#0d1e39');
+ const cx=60,cy=37,ro=15,ri=9;
+ for(let y=-ro;y<=ro;y++){
+  for(let x=-ro;x<=ro;x++){
+   const d=Math.sqrt(x*x+y*y);
+   if(d<ri||d>ro)continue;
+   if(x>0&&Math.abs(Math.atan2(y,x))<0.32)continue;
+   px(cx+x,cy+y,1,1,(y>=0&&x<=0)?'#cfe4ff':'#e9f6ff');
+  }
+ }
+ px(56,57,8,13,'#2c4569');
+ px(56,57,3,13,'#3d5f86');
+ px(48,69,24,3,'#1b2f4d');
+}
+function renderLensWindow(cv,kind){
+ const g=cv.getContext('2d');
+ g.setTransform(1,0,0,1,0,0);
+ g.clearRect(0,0,cv.width,cv.height);
+ const art=document.createElement('canvas');
+ art.width=120;art.height=84;
+ lensArt(art.getContext('2d'));
+ const dw=kind==='sharp'?120:(kind==='soft'?48:96);
+ const dh=Math.round(dw*84/120);
+ const small=document.createElement('canvas');
+ small.width=dw;small.height=dh;
+ const sg=small.getContext('2d');
+ sg.imageSmoothingEnabled=true;
+ sg.drawImage(art,0,0,dw,dh);
+ g.imageSmoothingEnabled=false;
+ g.drawImage(small,0,0,dw,dh,0,0,cv.width,cv.height);
+ if(kind==='ghost'){
+  g.globalAlpha=.45;
+  g.drawImage(small,0,0,dw,dh,Math.round(cv.width/dw),2,cv.width,cv.height);
+  g.globalAlpha=1;
+ }
+}
+function renderLens(){
+ const game=lensGame;
+ const title=head('双镜站');
+ if(game.phase==='result'){
+  const hits=game.responses.filter(row=>row.pick===row.answer).length;
+  const rows=game.responses.map((row,i)=>'<tr><td>'+(i+1)+'</td><td>'+(row.pick==='a'?'A 更清楚':row.pick==='b'?'B 更清楚':'一样 / 都不行')+'</td><td>'+(row.ms===null?'未计时':(row.ms/1000).toFixed(2)+' 秒')+'</td></tr>').join('');
+  const note=hits<5?'一致性偏低，通常说明孩子还没理解「比较两片」的方法，而不是眼睛本身的问题——建议现场先带他做两轮示范，再开始正式验光。':'一致性较好，孩子能稳定地比较两片镜片的清晰差异。';
+  app.innerHTML=title+'<section class="panel lens-station lens-result"><h2>双筒观察窗校准完毕！</h2><p>八轮里，有 '+hits+' 轮选到了更清楚的那一片。</p>'+lensMeter(hits)+
+   '<div class="actions">'+button('next-station','继续航行','primary')+button('lens-retry','再校准一轮')+'</div>'+
+   '<details><summary>给验光师的本轮记录</summary><p>八轮中与最清晰片一致 '+hits+' 轮。</p>'+
+   '<table><thead><tr><th scope="col">轮次</th><th scope="col">选择</th><th scope="col">反应时间</th></tr></thead><tbody>'+rows+'</tbody></table>'+
+   '<p>'+note+'</p><p class="quiet">此处为网页练习。两片的差别由像素模拟，不对应真实屈光度；屏幕、观看距离和亮度均未校准，记录只描述本轮游戏表现，处方仍由现场验光师判断。</p></details></section>';
+  return;
+ }
+ const r=lensRounds[game.round];
+ app.innerHTML=title+'<section class="panel lens-station">'+
+  '<p>飞船的双筒观察窗要校准。验光师换上了两片镜片，看看哪一边的牌子看得更清楚。</p>'+
+  '<p class="mission-copy">看不清、或者两边差不多，也都可以直接说出来。</p>'+
+  '<div class="lens-stage"><div class="lens-pair">'+
+   '<div class="lens-window"><span class="lens-label">镜片 A</span><canvas class="lens-canvas" width="240" height="168" aria-label="镜片 A 看到的画面"></canvas></div>'+
+   '<div class="lens-window"><span class="lens-label">镜片 B</span><canvas class="lens-canvas" width="240" height="168" aria-label="镜片 B 看到的画面"></canvas></div>'+
+  '</div>'+lensMeter(game.responses.filter(row=>row.pick===row.answer).length)+'</div>'+
+  '<div class="lens-choices" role="group" aria-label="选择哪一片看得更清楚">'+button('lens-a','A 更清楚')+button('lens-b','B 更清楚')+button('lens-same','一样 / 都不行')+'</div>'+
+  '<p id="lens-feedback" class="lens-feedback" role="status">'+(game.feedback||'第 '+(game.round+1)+' / '+lensTurns+' 轮。')+'</p>'+
+  '</section>';
+ const cvs=app.querySelectorAll('.lens-canvas');
+ if(cvs.length===2){renderLensWindow(cvs[0],r.a);renderLensWindow(cvs[1],r.b)}
+ if(game.phase==='play')game.startedAt=performance.now();
+}
+function answerLens(choice){
+ const game=lensGame;
+ if(view!=='lens-planet'||game.phase!=='play')return;
+ const r=lensRounds[game.round];
+ const ok=choice===r.answer;
+ const ms=game.startedAt===null?null:Math.round(performance.now()-game.startedAt);
+ game.responses.push({pick:choice,answer:r.answer,kind:r.kind,ms});
+ game.feedback=ok?'这一片校准好了，能量 +1。':(choice==='same'?'两边很接近的时候，「一样」就是正确答案。':'再看一眼牌子的边缘，是更实还是更虚？');
+ game.phase='locked';
+ const version=screenVersion;
+ render(true);
+ setTimeout(function(){
+  if(screenVersion!==version||lensGame!==game)return;
+  game.feedback='';
+  if(game.responses.length>=lensTurns){game.phase='result';litStations.add(lensStation)}
+  else{game.phase='play';game.round++}
+  render(true);
+ },800);
+}
 function renderLab(){
  const info=experiences[mode];
  const tabs=Object.entries(experiences).map(([id,item])=>'<button data-act="mode-'+id+'" aria-pressed="'+(mode===id)+'"><span class="cabin-planet" aria-hidden="true"></span><span class="cabin-destination"><strong>'+item.place+'</strong><small>'+item.name+'</small></span></button>').join('');
@@ -1089,6 +1228,12 @@ document.addEventListener('click',e=>{
   if(action.startsWith('e-answer-')){answerE(Number(action.slice('e-answer-'.length)));return}
  }
  if(action==='skip'){answer(-1);return}
+ if(view==='lens-planet'&&action.indexOf('lens-')===0){
+  if(action==='lens-retry'&&lensGame.phase==='result'){lensGame=createLens();render(true);return}
+  if(action==='lens-a'){answerLens('a');return}
+  if(action==='lens-b'){answerLens('b');return}
+  if(action==='lens-same'){answerLens('same');return}
+ }
  const [kind,value]=action.split('-');
  if(kind==='answer'){answer(Number(value));return}
  if(kind==='mode'&&view==='lab'){mode=value;clearView=false;render();focusLab(action);return}
