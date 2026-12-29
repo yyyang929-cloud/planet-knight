@@ -9,16 +9,18 @@ npm install
 npm run dev      # 打开 http://localhost:5173
 ```
 
+也可以直接双击 `index.html` 用浏览器打开（video 素材需通过 http 访问，建议用上面的 dev 命令）。
+
 ## 协作方式
 
-1. 仓库为唯一真源，所有修改通过分支 + Pull Request 或直接推送。
+1. 仓库为唯一真源，所有修改请通过 **分支 + Pull Request** 或直接在被邀请的仓库里推送。
 2. 实时共同编辑：装 **Live Share** 扩展 → 打开本项目文件夹 → `Share (Read/Write)` → 把 join 链接发给同伴。
-3. 云端环境：`https://codespaces.new/yyyang929-cloud/planet-knight`，创建后 `npm run dev`，5173 端口自动开预览。
+3. 云端环境：`https://codespaces.new/<你的账号>/planet-knight`，创建后 `npm run dev`，5173 端口会自动开预览。
 
 ## 目录
 
 ```
 index.html                 # 全部页面结构 / 样式 / 游戏逻辑
-assets/voyage.mp4          # 过场演出视频
-devcontainer/              # Codespaces 配置（Node20 + 自动装依赖 + 端口预览）
+assets/voyage.mp4          # 过场/演出用视频
+.devcontainer/             # Codespaces 配置（Node20 + 自动装依赖 + 端口预览）
 ```
