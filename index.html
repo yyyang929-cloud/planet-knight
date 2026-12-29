@@ -430,10 +430,10 @@ body:has(.arcade-cover) header button,body:has(.arcade-cover) footer{
 }
 .beacon-dial{display:block;width:min(100%,280px);height:auto;background:#050b18;border:2px solid #35507a}
 .beacon-lines{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;width:100%;margin-top:8px}
-.beacon-lines button:not(.brand){display:grid;place-items:center;min-height:66px;padding:8px 4px}
+.beacon-lines button:not(.brand){display:grid;place-items:center;min-height:58px;padding:8px 4px}
 .beacon-bar{
- display:block;width:48px;height:6px;background:#0d1522;
- transform:rotate(var(--rot));transform-origin:center;
+ font-size:24px;font-weight:700;line-height:1;
+ letter-spacing:0;font-variant-numeric:tabular-nums;color:#dce9ff;
 }
 .beacon-same button:not(.brand){flex-direction:row;gap:10px;min-height:46px;font-size:15px}
 .beacon-same button:not(.brand){color:#cfe4ff}
@@ -687,39 +687,41 @@ function advanceRoute(){
 }
 
 /* ================= 月面信标 · 散光表（第 2 站） ================= */
-const beaconSides=[[3,9],[4,10],[5,11],[6,12],[1,7],[2,8]];
+const beaconSides=[[1,1],[2,2],[3,3],[4,4],[5,5],[6,6]];
 let beaconGame=createBeacon();
 function createBeacon(){
  return {phase:'play',choice:null,startedAt:null,feedback:''};
 }
 function drawBeacon(canvas){
  const g=canvas.getContext('2d');
- const W=canvas.width,H=canvas.height,cx=W/2,cy=H/2,R=W/2-22;
+ const W=canvas.width,H=canvas.height,cx=W/2,cy=H/2,R=W/2-16;
  g.fillStyle='#050b18';g.fillRect(0,0,W,H);
  g.beginPath();g.arc(cx,cy,R,0,Math.PI*2);g.fillStyle='#f7f9fc';g.fill();
  g.lineWidth=2;g.strokeStyle='#121a26';g.stroke();
  g.strokeStyle='#121a26';
- g.lineWidth=2;
+ g.lineWidth=2.6;
  g.lineCap='butt';
+ g.setLineDash([6,5]);
  for(let i=0;i<6;i++){
   const a=Math.PI/6*i;
   g.beginPath();
-  g.moveTo(cx-Math.cos(a)*(R-34),cy-Math.sin(a)*(R-34));
-  g.lineTo(cx+Math.cos(a)*(R-34),cy+Math.sin(a)*(R-34));
+  g.moveTo(cx-Math.cos(a)*(R-32),cy-Math.sin(a)*(R-32));
+  g.lineTo(cx+Math.cos(a)*(R-32),cy+Math.sin(a)*(R-32));
   g.stroke();
  }
+ g.setLineDash([]);
  g.fillStyle='#121a26';
  g.font='bold 15px ui-sans-serif,system-ui,-apple-system,"PingFang SC",sans-serif';
  g.textAlign='center';g.textBaseline='middle';
- for(let h=1;h<=12;h++){
-  const a=-Math.PI/2+h*Math.PI/6;
-  g.fillText(String(h),cx+Math.cos(a)*(R-19),cy+Math.sin(a)*(R-19));
+ for(let i=0;i<6;i++){
+  const a=Math.PI/6*i,d=R-17;
+  g.fillText(String(i+1),cx+Math.cos(a)*d,cy+Math.sin(a)*d);
+  g.fillText(String(i+1),cx-Math.cos(a)*d,cy-Math.sin(a)*d);
  }
 }
 function beaconPickText(choice){
  if(choice===-1)return '都一样，看不出哪根更黑';
- const pair=beaconSides[choice];
- return '第 '+pair[0]+'–'+pair[1]+' 点那一根更黑';
+ return '第 '+beaconSides[choice][0]+' 根线';
 }
 function renderBeacon(){
  const game=beaconGame;
@@ -733,11 +735,11 @@ function renderBeacon(){
    '</section>';
   return;
  }
- const bars=beaconSides.map((pair,i)=>'<button data-act="beacon-line-'+i+'" aria-label="第 '+pair[0]+' 点到 '+pair[1]+' 点这一根"><span class="beacon-bar" style="--rot:'+(i*30)+'deg" aria-hidden="true"></span></button>').join('');
+ const bars=beaconSides.map((pair,i)=>'<button data-act="beacon-line-'+i+'" aria-label="第 '+pair[0]+' 根线"><span class="beacon-num" aria-hidden="true">'+pair[0]+'</span></button>').join('');
  app.innerHTML=title+'<section class="panel beacon-station">'+
   '<p>月球信标站发来一张航标图：「看看哪一根线最黑，帮我把看到的样子回传给我。」</p>'+
-  '<p class="mission-copy">盯着圆盘慢慢看，哪一根看起来最黑，就点它。每根都一样，也正常。</p>'+
-  '<div class="beacon-stage"><canvas class="beacon-dial" width="264" height="264" role="img" aria-label="散光表：白色圆盘上 12 根一样粗的线，像钟面 1 到 12 点"></canvas>'+
+  '<p class="mission-copy">盯着圆盘慢慢看，哪一根看起来最黑，就点它的数字。每根都一样，也正常。</p>'+
+  '<div class="beacon-stage"><canvas class="beacon-dial" width="264" height="264" role="img" aria-label="散光表：白色圆盘上 6 条虚线，每条线两端写着同一个数字 1 到 6"></canvas>'+
   '<div class="beacon-lines" role="group" aria-label="选择最黑的那一根线">'+bars+'</div></div>'+
   '<div class="actions beacon-same">'+button('beacon-same','<span aria-hidden="true">&#65309;</span><span>都一样</span>')+'</div>'+
   '<p id="beacon-feedback" class="lens-feedback" role="status">'+(game.feedback||'慢慢看，选出最黑的那一根。')+'</p>'+
