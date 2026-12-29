@@ -1127,6 +1127,7 @@ function answerLens(choice){
  if(view!=='lens-planet'||game.phase!=='play')return;
  const r=lensRounds[game.round];
  const ok=choice===r.answer;
+ playEFeedback(ok?'happy':'sad');
  const ms=game.startedAt===null?null:Math.round(performance.now()-game.startedAt);
  game.responses.push({pick:choice,answer:r.answer,kind:r.kind,ms});
  game.feedback=ok?'这一片校准好了，能量 +1。':(choice==='same'?'两边很接近的时候，「一样」就是正确答案。':'再看一眼牌子的边缘，是更实还是更虚？');
